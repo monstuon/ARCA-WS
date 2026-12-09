@@ -296,11 +296,13 @@ public sealed class WsfeSoapClient(HttpClient httpClient, ILogger<WsfeSoapClient
             serviceDatesXml =
                 $"<ar:FchServDesde>{request.ServiceDateFrom}</ar:FchServDesde>" +
                 $"<ar:FchServHasta>{request.ServiceDateTo}</ar:FchServHasta>";
+        }
 
-            if (!string.IsNullOrWhiteSpace(request.ServicePaymentDueDate))
-            {
-                serviceDatesXml += $"<ar:FchVtoPago>{request.ServicePaymentDueDate}</ar:FchVtoPago>";
-            }
+        // FchVtoPago: servicios (concepto 2/3) o Factura de Crédito MiPyME (201/206/211), aunque sea solo bienes (AFIP error 10163)
+        if (!string.IsNullOrWhiteSpace(request.ServicePaymentDueDate)
+            && (request.Concept == 2 || request.Concept == 3 || IsFceInvoiceVoucherType(request.VoucherType)))
+        {
+            serviceDatesXml += $"<ar:FchVtoPago>{request.ServicePaymentDueDate}</ar:FchVtoPago>";
         }
 
         var cbteAsocXml = string.Empty;
@@ -716,6 +718,8 @@ public sealed class WsfeSoapClient(HttpClient httpClient, ILogger<WsfeSoapClient
     private static bool IsFceVoucherType(int voucherType) => voucherType is 201 or 202 or 203 or 206 or 207 or 208;
 
     private static bool IsFceCreditNoteVoucherType(int voucherType) => voucherType is 203 or 208;
+
+    private static bool IsFceInvoiceVoucherType(int voucherType) => voucherType is 201 or 206 or 211;
 
     private static void ThrowIfSoapFault(XDocument doc)
     {
